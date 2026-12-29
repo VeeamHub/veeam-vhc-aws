@@ -85,6 +85,7 @@ Deliver a continuously-running, single-binary monitor for Veeam VBR and VBAWS ba
 - [ ] **Anti: ISC-23**: No write-side VBR or VBAWS API call appears anywhere in `Core/Clients/`. The codebase does not POST/PUT/DELETE to repo, job, session, or worker endpoints.
 - [ ] **Anti: ISC-24**: `CrossCorrelator.Correlate()` is never called with `Finding` lists spanning more than one server. Cross-server correlation is structurally impossible.
 - [ ] **Anti: ISC-25**: No custom AES, no hand-rolled key derivation, no homemade HMAC. All crypto goes through `System.Security.Cryptography` BCL primitives.
+- [x] **Anti: ISC-29**: No project in the solution resolves a package with a known high or critical vulnerability, direct or transitive. Evidence: `dotnet list package --vulnerable --include-transitive` on VeeamVhcAws and VeeamVhcAws.Tests shows moderates only (2026-12-29, YamlDotNet 18.1.2, Scriban.Signed 7.2.2).
 
 ## Test Strategy
 
@@ -120,6 +121,7 @@ Deliver a continuously-running, single-binary monitor for Veeam VBR and VBAWS ba
 | ISC-23 | static      | `grep -rE '(POST\|PUT\|DELETE)' src/VeeamVhcAws/Core/Clients/` matches only auth-token POSTs                        | exact     | Bash + grep                |
 | ISC-24 | static      | search `CrossCorrelator.Correlate` callsites — all receive `Finding[]` from a single `ServerContext`                | exact     | code review + grep         |
 | ISC-25 | static      | `grep -rE '(Aes\.Create\|new HMAC\|Rfc2898)' src/` — confirm BCL-only crypto, no hand-rolled primitives             | exact     | Bash + grep                |
+| ISC-29 | static      | `dotnet list <each csproj> package --vulnerable --include-transitive` — no `High` or `Critical` rows                 | 0 rows    | dotnet CLI                 |
 
 ## Features
 
@@ -137,6 +139,12 @@ Deliver a continuously-running, single-binary monitor for Veeam VBR and VBAWS ba
 | `web`                | Embedded ASP.NET Core + Blazor Server admin GUI (Dashboard, Alerts, Servers, Outputs, Thresholds, Captures, Settings); token auth for non-loopback bind | ISC-13, ISC-14 | `core`, `infrastructure` | no |
 | `installer`          | `setup.ps1` (interactive + parameterized), `build.ps1`/`build.sh`, Windows Scheduled Task creation, daily-summary task | ISC-3, ISC-16          | `commands`            | no |
 | `logging`            | Serilog with daily rotation, dash-before-date filename, disk-space alert bypass                                    | ISC-17                             | none                  | yes |
+
+## Decisions
+
+| date | asked | cause | decided |
+|------|-------|-------|---------|
+| 2026-12-29 | Adam: work the Achilles entry ACH-0017 (vulnerable packages) | Dependabot: YamlDotNet 16.3.0 (GHSA-r5w3-c3gf-w53h, stack exhaustion on recursive node hashing) in the shipped app. Socket and NuGet: Scriban.Signed 7.0.6, test-only, pulled by WireMock.Net 2.2.0 (GHSA-24c8-4792-22hx, GHSA-7jvp-hj45-2f2m; fixed in 7.2.2). NuGet: Microsoft.Extensions.Validation 10.0.13 in UiTests via bunit (GHSA-rqwp-67g9-2w53, the ASP.NET Core DoS fixed in 10.0.16) | YamlDotNet goes to 18.1.2 (Dependabot #97, merged to dev). The test projects pin Scriban.Signed 7.2.2 and Microsoft.Extensions.Validation 10.0.16 directly. Adds ISC-29. The same advisory covers the ASP.NET Core runtime the self-contained exe bundles: v1.0.0.56 (2026-11-18) was built on runtime 10.0.15, and release.yml's `dotnet-version: '10.x'` now resolves 10.0.16, so the next release ships the fix with no code change. Checked on dev: restore and build clean; 424 of 425 unit tests and 36 of 36 UI tests pass, the one failure is the Linux-only `/proc/net/tcp` test, which fails on macOS without this change too; on the earlier main-based branch the trimmed osx-arm64 single-file build ran `version` and round-tripped a config through `encrypt-config`. Moderate alerts (AspNetCore.WebUtilities, OpenTelemetry, AngleSharp) are left for a later pass. |
 
 ---
 

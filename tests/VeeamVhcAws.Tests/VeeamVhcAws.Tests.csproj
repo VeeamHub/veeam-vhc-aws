@@ -14,6 +14,8 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageReference Include="System.CommandLine" Version="2.0.0-beta4.22272.1" />
     <PackageReference Include="WireMock.Net" Version="2.2.0" />
+    <!-- Pinned above WireMock.Net's transitive 7.0.6 (GHSA-24c8-4792-22hx, GHSA-7jvp-hj45-2f2m). Test-only. -->
+    <PackageReference Include="Scriban.Signed" Version="7.2.2" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
     <PackageReference Include="NSubstitute" Version="6.2.0" />
