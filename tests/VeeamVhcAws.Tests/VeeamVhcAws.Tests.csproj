@@ -16,6 +16,9 @@
     <PackageReference Include="WireMock.Net" Version="2.2.0" />
     <!-- Pinned above WireMock.Net's transitive 7.0.6 (GHSA-24c8-4792-22hx, GHSA-7jvp-hj45-2f2m). Test-only. -->
     <PackageReference Include="Scriban.Signed" Version="7.2.2" />
+    <!-- NuGet already resolves 18.1.2 through the app reference; pinned so scanners that read this file alone
+         (Socket) stop seeing WireMock.Net.OpenApiParser's 16.3.0 floor (GHSA-r5w3-c3gf-w53h). Test-only. -->
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
     <PackageReference Include="NSubstitute" Version="6.2.0" />
